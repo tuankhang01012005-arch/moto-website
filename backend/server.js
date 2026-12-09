@@ -310,11 +310,50 @@ initUserTables();
 // Khởi tạo & nới lỏng ràng buộc CSDL cho bảng Order / Order Items (tránh lỗi khóa ngoại product_id)
 const initOrderTables = async () => {
   try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS showrooms (
+        showroom_id SERIAL PRIMARY KEY,
+        showroom_name VARCHAR(200) NOT NULL,
+        address TEXT
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS orders (
+        order_id SERIAL PRIMARY KEY,
+        user_id INT,
+        order_code VARCHAR(50) UNIQUE NOT NULL,
+        total_amount NUMERIC DEFAULT 0,
+        deposit_amount NUMERIC DEFAULT 0,
+        order_type VARCHAR(30) DEFAULT 'PARTS',
+        showroom_id INT,
+        status VARCHAR(30) DEFAULT 'pending',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS order_items (
+        order_item_id SERIAL PRIMARY KEY,
+        order_id INT REFERENCES orders(order_id) ON DELETE CASCADE,
+        product_id INT,
+        product_name_snapshot VARCHAR(255),
+        unit_price NUMERIC DEFAULT 0,
+        quantity INT DEFAULT 1
+      );
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS order_status_history (
+        history_id SERIAL PRIMARY KEY,
+        order_id INT REFERENCES orders(order_id) ON DELETE CASCADE,
+        status VARCHAR(30),
+        note TEXT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
     await pool.query(`ALTER TABLE order_items DROP CONSTRAINT IF EXISTS order_items_product_id_fkey;`);
     await pool.query(`ALTER TABLE order_items ALTER COLUMN product_id DROP NOT NULL;`);
     await pool.query(`ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_showroom_id_fkey;`);
     await pool.query(`ALTER TABLE orders ALTER COLUMN showroom_id DROP NOT NULL;`);
-    console.log('✅ Đã cấu hình và gỡ bỏ khóa ngoại rào cản trên bảng order_items & orders!');
+    console.log('✅ Đã cấu hình và sẵn sàng các bảng orders, order_items, showrooms!');
   } catch (err) {
     console.warn('⚠️ Cảnh báo cấu hình bảng order_items/orders:', err.message);
   }
