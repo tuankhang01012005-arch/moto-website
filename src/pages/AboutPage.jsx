@@ -1,4 +1,5 @@
 import React from 'react';
+import anhCuaHangImg from '../assets/anhcuahang.png';
 
 export default function AboutPage({ handleNavClick, aboutSubTab = 'GENERAL', setAboutSubTab }) {
   return (
@@ -88,7 +89,7 @@ export default function AboutPage({ handleNavClick, aboutSubTab = 'GENERAL', set
                   </p>
 
                   <img
-                    src="src/assets/anhcuahang.png"
+                    src={anhCuaHangImg}
                     alt="Showroom Khang Moto"
                     className="w-full h-auto rounded-2xl shadow-lg border border-slate-200 mt-5"
                   />

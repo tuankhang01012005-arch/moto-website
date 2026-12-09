@@ -1,4 +1,5 @@
           import React from 'react';
+import logoImg from '../assets/Logo.png';
 
 export default function Header({ 
   handleNavClick, 
@@ -22,7 +23,7 @@ export default function Header({
         >
         <div className="h-16 md:h-24 flex items-center justify-center">
             <img 
-              src="src/assets/logo.png" 
+              src={logoImg} 
               alt="Khang Moto Logo" 
               className="h-full w-auto object-contain group-hover:scale-105 transition duration-300 drop-shadow-sm"
             />

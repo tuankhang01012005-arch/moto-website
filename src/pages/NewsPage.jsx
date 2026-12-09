@@ -1,4 +1,5 @@
 import React from 'react';
+import anhCuaHangImg from '../assets/anhcuahang.png';
 
 export default function NewsPage({ handleNavClick }) {
   return (
@@ -38,7 +39,7 @@ export default function NewsPage({ handleNavClick }) {
           {/* HÌNH ẢNH MINH HỌA BÀI VIẾT */}
           <div className="rounded-xl overflow-hidden shadow border border-slate-200">
             <img 
-              src="src/assets/anhcuahang.png" 
+              src={anhCuaHangImg} 
               alt="Khang Moto News" 
               className="w-full h-72 sm:h-96 object-cover"
             />

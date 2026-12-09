@@ -1,4 +1,7 @@
 import React from 'react';
+import promo1Img from '../assets/1.png';
+import promo2Img from '../assets/2.png';
+import promo4Img from '../assets/4.png';
 
 export default function PromoPage({ handleNavClick }) {
   const promoList = [
@@ -8,7 +11,7 @@ export default function PromoPage({ handleNavClick }) {
       code: 'KHANGMOTO2026',
       date: 'Áp dụng đến 31/08/2026',
       badge: 'HOT NHẤT',
-      img: 'src/assets/1.png',
+      img: promo1Img,
       desc: 'Tặng ngay phiếu quà tặng giảm trực tiếp 2.000.000 đ vào giá xe khi quý khách thực hiện đặt cọc trực tuyến xe môtô Honda, Yamaha, Vespa.'
     },
     {
@@ -17,7 +20,7 @@ export default function PromoPage({ handleNavClick }) {
       code: 'BAODUONG20',
       date: 'Áp dụng Thứ 2 hàng tuần',
       badge: 'ƯU ĐÃI TUẦN',
-      img: 'src/assets/2.png',
+      img: promo2Img,
       desc: 'Giảm giá 20% chi phí công dịch vụ bảo dưỡng bộ nồi tay ga và vệ sinh kim phun xăng điện tử FI trực tiếp tại Showroom Khang Moto.'
     },
     {
@@ -26,7 +29,7 @@ export default function PromoPage({ handleNavClick }) {
       code: 'GIFTHELMET',
       date: 'Số lượng có hạn',
       badge: 'QUÀ TẶNG',
-      img: 'src/assets/4.png',
+      img: promo4Img,
       desc: 'Quý khách mua xe có giá trị trên 30.000.000 đ được tặng kèm 01 mũ bảo hiểm 3/4 chính hãng chuẩn DOT cao cấp.'
     },
     {

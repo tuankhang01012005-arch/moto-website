@@ -1,3 +1,7 @@
+import cbrImg from '../assets/2026-Honda-CBR650R3-1536x864.jpg';
+import brembo1Img from '../assets/brembo1.jpg';
+import vespaImg from '../assets/vespa.jpg';
+
 // mockData.js — Chỉ giữ lại dữ liệu tĩnh (menu & banners).
 // Dữ liệu sản phẩm (bikeProducts) đã được chuyển hoàn toàn vào CSDL PostgreSQL.
 
@@ -28,18 +32,18 @@ export const banners = [
     title: "HONDA CBR650R 2026",
     subtitle: "BỨC PHÁ GIỚI HẠN • ĐỘNG CƠ 4 XI-LANH UY LỰC",
     tag: "XE MÔTÔ HOT",
-    img: "src/assets/2026-Honda-CBR650R3-1536x864.jpg"
+    img: cbrImg
   },
   {
     title: "PHỤ TÙNG CHÍNH HÃNG BREMBO & AKRAPOVIC",
     subtitle: "NÂNG CẤP HIỆU NĂNG • CHUẨN ZIN 100% CHO MỌI DÒNG XE",
     tag: "PHỤ TÙNG CAO CẤP",
-    img: "src/assets/brembo1.jpg"
+    img: brembo1Img
   },
   {
     title: "VESPA SPRINT 80TH ANNIVERSARY",
     subtitle: "BIỂU TƯỢNG THỜI TRANG Ý • ĐẶT CỌC GIỮ XE NGAY HÔM NAY",
     tag: "PHIÊN BẢN ĐẶC BIỆT",
-    img: "src/assets/vespa.jpg"
+    img: vespaImg
   }
 ];
