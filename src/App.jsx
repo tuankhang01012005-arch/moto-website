@@ -8,6 +8,7 @@ import CartModal from './components/CartModal';
 import DepositModal from './components/DepositModal';
 import CheckoutModal from './components/CheckoutModal';
 import OrderHistoryModal from './components/OrderHistoryModal';
+import ProfileModal from './components/ProfileModal';
 import Toast from './components/Toast';
 import { showToast } from './utils/toast';
 import { getAuthHeaders, setAuthToken, apiUrl } from './utils/authFetch';
@@ -62,6 +63,7 @@ export default function App() {
   const [orders, setOrders] = useState([]);
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
   const [isOrdersOpen, setIsOrdersOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   // ================= 2. HÀM TẢI ĐƠN HÀNG TỪ POSTGRESQL BACKEND =================
   const fetchOrdersByEmail = async (email) => {
@@ -772,6 +774,7 @@ export default function App() {
         setCurrentView={setCurrentView}
         handleNavClick={handleNavClick}
         setIsAuthModalOpen={setIsAuthModalOpen}
+        setIsProfileOpen={setIsProfileOpen}
         isLoggedIn={isLoggedIn}
         userName={userName}
         cartCount={cartCount}
@@ -946,6 +949,21 @@ export default function App() {
         orders={orders}
         onCancelOrder={handleCancelOrder}
         onRefreshOrders={() => fetchOrdersByEmail(currentUser?.email)}
+      />
+
+      {/* MODAL HỒ SƠ CÁ NHÂN & ĐỔI MẬT KHẨU */}
+      <ProfileModal
+        isOpen={isProfileOpen}
+        onClose={() => setIsProfileOpen(false)}
+        currentUser={currentUser}
+        onUserUpdated={(updatedUser) => {
+          const merged = { ...currentUser, ...updatedUser };
+          setCurrentUser(merged);
+          setUserName(merged.full_name || 'Khách hàng');
+          try {
+            localStorage.setItem('user', JSON.stringify(merged));
+          } catch {}
+        }}
       />
 
       <Toast />

@@ -10,7 +10,8 @@ export default function Header({
   setIsCartOpen,
   setIsOrdersOpen,
   orderCount = 0,
-  isAdmin = false
+  isAdmin = false,
+  setIsProfileOpen
 }) {
   return (
     <header className="bg-white border-b border-slate-200 relative z-20 shadow-sm">
@@ -85,8 +86,9 @@ export default function Header({
 
           {/* 3. NÚT TÀI KHOẢN */}
           <button 
-            onClick={() => setIsAuthModalOpen(true)}
+            onClick={() => (isLoggedIn && setIsProfileOpen ? setIsProfileOpen(true) : setIsAuthModalOpen(true))}
             className="bg-sky-50 hover:bg-sky-100 text-sky-700 font-bold px-3 py-2 rounded-lg text-xs transition flex items-center gap-1.5 border border-sky-100"
+            title={isLoggedIn ? 'Xem hồ sơ cá nhân & đổi mật khẩu' : 'Đăng nhập / Đăng ký'}
           >
             <span>👤</span>
             <span>{isLoggedIn ? userName : 'Tài Khoản'}</span>

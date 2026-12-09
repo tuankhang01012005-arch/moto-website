@@ -273,6 +273,7 @@ const initUserTables = async () => {
     `);
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'CUSTOMER';`);
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'ACTIVE';`);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS default_address TEXT;`);
     await pool.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_role_check;`);
     await pool.query(`ALTER TABLE users DROP CONSTRAINT IF EXISTS users_status_check;`);
 
@@ -581,7 +582,7 @@ app.post('/api/auth/login', authRateLimiter, async (req, res) => {
   try {
     // 1. Kiểm tra tài khoản trong CSDL PostgreSQL
     const result = await pool.query(
-      `SELECT user_id, email, full_name, phone, password_hash, 
+      `SELECT user_id, email, full_name, phone, default_address, password_hash, 
               COALESCE(role, 'CUSTOMER') AS role, 
               COALESCE(status, 'ACTIVE') AS status
        FROM users 
@@ -652,6 +653,7 @@ app.post('/api/auth/login', authRateLimiter, async (req, res) => {
         email: user.email,
         full_name: user.full_name,
         phone: user.phone,
+        default_address: user.default_address || '',
         role: user.role,
         status: user.status
       }
@@ -1396,7 +1398,97 @@ app.put('/api/orders/:orderId/status', requireAuth, requireAdmin, async (req, re
 });
 
 // =========================================================================
-// 8. ROUTE ADMIN: QUẢN LÝ TÀI KHOẢN NGƯỜI DÙNG (BƯỚC B5)
+// 8. ROUTE CÁ NHÂN: XEM / CẬP NHẬT HỒ SƠ & ĐỔI MẬT KHẨU (YÊU CẦU JWT)
+// =========================================================================
+app.get('/api/users/me', requireAuth, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT user_id, email, full_name, phone, COALESCE(default_address, '') AS default_address,
+              COALESCE(role, 'CUSTOMER') AS role, COALESCE(status, 'ACTIVE') AS status, created_at
+       FROM users WHERE user_id = $1`,
+      [req.user.user_id]
+    );
+    if (result.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản!' });
+    }
+    res.json({ success: true, user: result.rows[0] });
+  } catch (err) {
+    console.error('❌ Lỗi lấy hồ sơ cá nhân:', err.message);
+    res.status(500).json({ success: false, message: 'Lỗi máy chủ khi tải hồ sơ!' });
+  }
+});
+
+app.put('/api/users/me', requireAuth, async (req, res) => {
+  const { fullName, phone, defaultAddress } = req.body;
+  const safeName = String(fullName || '').trim().slice(0, 100);
+  const safePhone = String(phone || '').trim().slice(0, 20);
+  const safeAddress = String(defaultAddress || '').trim().slice(0, 300);
+
+  if (!safeName) {
+    return res.status(400).json({ success: false, message: 'Họ tên không được để trống!' });
+  }
+
+  try {
+    const result = await pool.query(
+      `UPDATE users
+       SET full_name = $1,
+           phone = $2,
+           default_address = $3
+       WHERE user_id = $4
+       RETURNING user_id, email, full_name, phone, COALESCE(default_address, '') AS default_address,
+                 COALESCE(role, 'CUSTOMER') AS role, COALESCE(status, 'ACTIVE') AS status`,
+      [safeName, safePhone, safeAddress, req.user.user_id]
+    );
+    res.json({
+      success: true,
+      message: '✅ Đã cập nhật hồ sơ cá nhân thành công!',
+      user: result.rows[0]
+    });
+  } catch (err) {
+    console.error('❌ Lỗi cập nhật hồ sơ cá nhân:', err.message);
+    res.status(500).json({ success: false, message: 'Lỗi máy chủ khi cập nhật hồ sơ!' });
+  }
+});
+
+app.put('/api/users/me/password', requireAuth, async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  if (!currentPassword || !newPassword) {
+    return res.status(400).json({ success: false, message: 'Vui lòng nhập đầy đủ mật khẩu hiện tại và mật khẩu mới!' });
+  }
+  const rawNew = String(newPassword);
+  if (rawNew.length < 6 || rawNew.length > 128) {
+    return res.status(400).json({ success: false, message: 'Mật khẩu mới phải có từ 6 đến 128 ký tự!' });
+  }
+
+  try {
+    const userRes = await pool.query(`SELECT user_id, password_hash FROM users WHERE user_id = $1`, [req.user.user_id]);
+    if (userRes.rowCount === 0) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy tài khoản!' });
+    }
+    const u = userRes.rows[0];
+    let matches = false;
+    if (isBcryptHash(u.password_hash)) {
+      matches = await bcrypt.compare(String(currentPassword), u.password_hash);
+    } else if (u.password_hash && !SENTINEL_PASSWORDS.has(u.password_hash)) {
+      matches = u.password_hash === String(currentPassword);
+    }
+
+    if (!matches) {
+      return res.status(400).json({ success: false, message: '❌ Mật khẩu hiện tại không chính xác!' });
+    }
+
+    const newHash = await bcrypt.hash(rawNew, BCRYPT_ROUNDS);
+    await pool.query(`UPDATE users SET password_hash = $1 WHERE user_id = $2`, [newHash, req.user.user_id]);
+
+    res.json({ success: true, message: '✅ Đã đổi mật khẩu thành công!' });
+  } catch (err) {
+    console.error('❌ Lỗi đổi mật khẩu:', err.message);
+    res.status(500).json({ success: false, message: 'Lỗi máy chủ khi đổi mật khẩu!' });
+  }
+});
+
+// =========================================================================
+// 8B. ROUTE ADMIN: QUẢN LÝ TÀI KHOẢN NGƯỜI DÙNG (BƯỚC B5)
 // =========================================================================
 
 // Lấy toàn bộ danh sách người dùng trong CSDL PostgreSQL (Chỉ Admin)
@@ -1405,6 +1497,7 @@ app.get('/api/users/admin/all', requireAuth, requireAdmin, async (req, res) => {
     // Tự động bổ sung cột role và status nếu chưa có trong DB
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'CUSTOMER';`);
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'ACTIVE';`);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS default_address TEXT;`);
 
     const result = await pool.query(`
       SELECT user_id, email, full_name, phone, 
@@ -1437,6 +1530,7 @@ app.post('/api/users', requireAuth, requireAdmin, async (req, res) => {
   try {
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(20) DEFAULT 'CUSTOMER';`);
     await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS status VARCHAR(20) DEFAULT 'ACTIVE';`);
+    await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS default_address TEXT;`);
 
     const safeRole = String(role || 'CUSTOMER').toUpperCase() === 'ADMIN' ? 'ADMIN' : 'CUSTOMER';
     const rawPassword = password && String(password).trim() ? String(password).trim() : '123456';
