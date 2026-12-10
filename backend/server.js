@@ -383,7 +383,6 @@ const initProductTables = async () => {
     `);
 
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS name VARCHAR(255);`);
-    await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS product_name VARCHAR(255);`);
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS sku VARCHAR(100);`);
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS category VARCHAR(100) DEFAULT 'XE MÁY';`);
     await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS brand VARCHAR(100);`);
@@ -403,9 +402,11 @@ const initProductTables = async () => {
     }
 
 
-    // Đồng bộ giá trị 2 cột name & product_name
-    await pool.query(`UPDATE products SET name = product_name WHERE (name IS NULL OR name = '') AND product_name IS NOT NULL;`);
-    await pool.query(`UPDATE products SET product_name = name WHERE (product_name IS NULL OR product_name = '') AND name IS NOT NULL;`);
+    // Chuyển dữ liệu từ product_name (nếu có) sang name rồi xóa cột thừa product_name
+    try {
+      await pool.query(`UPDATE products SET name = product_name WHERE (name IS NULL OR name = '') AND product_name IS NOT NULL;`);
+      await pool.query(`ALTER TABLE products DROP COLUMN IF EXISTS product_name;`);
+    } catch { /* Bỏ qua nếu cột product_name không tồn tại */ }
 
 
     const checkCount = await pool.query(`SELECT COUNT(*) FROM products`);
@@ -440,8 +441,8 @@ const initProductTables = async () => {
       for (const p of defaultProducts) {
         const specs = specsMap[p.sku] || {};
         await pool.query(
-          `INSERT INTO products (sku, name, product_name, category, brand, price, img, origin, warranty, description, stock, specs)
-           VALUES ($1, $2, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          `INSERT INTO products (sku, name, category, brand, price, img, origin, warranty, description, stock, specs)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
           [p.sku, p.name, p.category, p.brand, p.price, p.img, p.origin, p.warranty, p.description, p.stock, JSON.stringify(specs)]
         );
       }
@@ -786,13 +787,13 @@ app.post('/api/orders/deposit', publicBookingLimiter, async (req, res) => {
     let numericProductPrice = parseNum(productPrice);
     let resolvedProductName = productName || 'Xe máy đặt cọc';
     if (safeProductId > 0) {
-      const prodRes = await client.query(`SELECT name, product_name, price FROM products WHERE product_id = $1`, [safeProductId]);
+      const prodRes = await client.query(`SELECT name, price FROM products WHERE product_id = $1`, [safeProductId]);
       if (prodRes.rows.length > 0) {
         const dbPrice = parsePrice(prodRes.rows[0].price);
         if (dbPrice && dbPrice > 0) {
           numericProductPrice = dbPrice;
         }
-        resolvedProductName = prodRes.rows[0].name || prodRes.rows[0].product_name || resolvedProductName;
+        resolvedProductName = prodRes.rows[0].name || resolvedProductName;
       }
     }
     const numericDeposit = Math.max(parseNum(depositAmount) || 5000000, 1000000);
@@ -929,8 +930,8 @@ app.get('/api/products', async (req, res) => {
       id: row.product_id,
       product_id: row.product_id,
       sku: row.sku,
-      name: row.name || row.product_name || 'Sản phẩm môtô',
-      product_name: row.product_name || row.name || 'Sản phẩm môtô',
+      name: row.name || 'Sản phẩm môtô',
+      product_name: row.name || 'Sản phẩm môtô',
       category: row.category,
       brand: row.brand,
       price: formatPrice(row.price),
@@ -958,8 +959,8 @@ app.post('/api/products', requireAuth, requireAdmin, async (req, res) => {
 
   try {
     const result = await pool.query(
-      `INSERT INTO products (sku, name, product_name, category, brand, price, img, origin, warranty, description, stock, specs)
-       VALUES ($1, $2, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+      `INSERT INTO products (sku, name, category, brand, price, img, origin, warranty, description, stock, specs)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        RETURNING *`,
       [
         sku || '',
@@ -981,8 +982,8 @@ app.post('/api/products', requireAuth, requireAdmin, async (req, res) => {
       id: created.product_id,
       product_id: created.product_id,
       sku: created.sku,
-      name: created.name || created.product_name,
-      product_name: created.product_name || created.name,
+      name: created.name,
+      product_name: created.name,
       category: created.category,
       brand: created.brand,
       price: formatPrice(created.price),
@@ -1016,7 +1017,6 @@ app.put('/api/products/:productId', requireAuth, requireAdmin, async (req, res) 
       result = await pool.query(
         `UPDATE products 
          SET name = COALESCE($1, name),
-             product_name = COALESCE($1, product_name),
              sku = COALESCE($2, sku),
              category = COALESCE($3, category),
              brand = COALESCE($4, brand),
@@ -1035,7 +1035,6 @@ app.put('/api/products/:productId', requireAuth, requireAdmin, async (req, res) 
       result = await pool.query(
         `UPDATE products 
          SET name = COALESCE($1, name),
-             product_name = COALESCE($1, product_name),
              category = COALESCE($2, category),
              brand = COALESCE($3, brand),
              price = COALESCE($4, price),
@@ -1044,7 +1043,7 @@ app.put('/api/products/:productId', requireAuth, requireAdmin, async (req, res) 
              warranty = COALESCE($7, warranty),
              description = COALESCE($8, description),
              stock = COALESCE($9, stock)
-         WHERE sku = $10 OR name = $10 OR product_name = $10
+         WHERE sku = $10 OR name = $10
          RETURNING *`,
         [name, category, brand, numPrice, img, origin, warranty, description, numStock, productId]
       );
@@ -1059,8 +1058,8 @@ app.put('/api/products/:productId', requireAuth, requireAdmin, async (req, res) 
       id: updated.product_id,
       product_id: updated.product_id,
       sku: updated.sku,
-      name: updated.name || updated.product_name,
-      product_name: updated.product_name || updated.name,
+      name: updated.name,
+      product_name: updated.name,
       category: updated.category,
       brand: updated.brand,
       price: formatPrice(updated.price),
@@ -1089,7 +1088,7 @@ app.delete('/api/products/:productId', requireAuth, requireAdmin, async (req, re
     if (numId > 0) {
       result = await pool.query(`DELETE FROM products WHERE product_id = $1`, [numId]);
     } else {
-      result = await pool.query(`DELETE FROM products WHERE sku = $1 OR name = $2 OR product_name = $2`, [productId, productId]);
+      result = await pool.query(`DELETE FROM products WHERE sku = $1 OR name = $2`, [productId, productId]);
     }
 
     if (result.rowCount === 0) {
@@ -1148,13 +1147,13 @@ app.post('/api/orders', publicBookingLimiter, async (req, res) => {
       let itemName = item.name || item.product_name || item.product_name_snapshot || 'Phụ tùng xe';
 
       if (safeProductId > 0) {
-        const prodRes = await client.query(`SELECT name, product_name, price FROM products WHERE product_id = $1`, [safeProductId]);
+        const prodRes = await client.query(`SELECT name, price FROM products WHERE product_id = $1`, [safeProductId]);
         if (prodRes.rows.length > 0) {
           const dbPrice = parsePrice(prodRes.rows[0].price);
           if (dbPrice && dbPrice > 0) {
             unitPrice = dbPrice;
           }
-          itemName = prodRes.rows[0].name || prodRes.rows[0].product_name || itemName;
+          itemName = prodRes.rows[0].name || itemName;
         }
       }
       finalTotal += unitPrice * qty;

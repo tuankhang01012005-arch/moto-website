@@ -63,7 +63,7 @@ export default function CheckoutModal({
       if (rawUser && rawUser !== 'undefined' && rawUser !== 'null') {
         storedEmail = JSON.parse(rawUser)?.email || '';
       }
-    } catch (_) {}
+    } catch {}
 
     const userEmail = 
       currentUser?.email || 

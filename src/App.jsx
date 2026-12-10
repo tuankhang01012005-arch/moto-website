@@ -54,7 +54,7 @@ export default function App() {
       return JSON.parse(savedUser);
     } catch (e) {
       console.error("Lỗi đọc thông tin user từ localStorage:", e);
-      try { localStorage.removeItem('user'); } catch (_) {}
+      try { localStorage.removeItem('user'); } catch {}
       return null;
     }
   });
@@ -123,7 +123,7 @@ export default function App() {
       } else {
         showToast(data.message || 'Không thể cập nhật trạng thái đơn hàng', 'error');
       }
-    } catch (err) {
+    } catch {
       setOrders((prev) =>
         prev.map((o) => ((o.order_id || o.id) === orderId ? { ...o, status: newStatus } : o))
       );
@@ -234,7 +234,7 @@ export default function App() {
         // 🔴 SAI TÀI KHOẢN HOẶC SAI MẬT KHẨU HOẶC CHƯA ĐĂNG KÝ -> HIỂN THỊ LỖI VÀ CHẶN TUYỆT ĐỐI!
         setAuthError(data.message || data.error || 'Đăng nhập thất bại!');
       }
-    } catch (err) {
+    } catch {
       setAuthError('❌ Không thể kết nối đến máy chủ CSDL! Vui lòng thử lại sau.');
     } finally {
       setLoading(false);
@@ -294,7 +294,7 @@ export default function App() {
       } else {
         showToast(data.message, 'error');
       }
-    } catch (err) {
+    } catch {
       showToast('Lỗi khi kết nối xóa đơn hàng!', 'error');
     }
   };
@@ -313,7 +313,7 @@ export default function App() {
       } else {
         showToast(data.message, 'error');
       }
-    } catch (err) {
+    } catch {
       showToast('Lỗi khi kết nối xóa các đơn đã hủy!', 'error');
     }
   };
@@ -410,7 +410,7 @@ export default function App() {
       } else {
         showToast(data.message || 'Không thể tạo tài khoản!', 'error');
       }
-    } catch (err) {
+    } catch {
       showToast('Lỗi khi kết nối tạo tài khoản mới!', 'error');
     }
   };
@@ -430,7 +430,7 @@ export default function App() {
       } else {
         showToast(data.message, 'error');
       }
-    } catch (err) {
+    } catch {
       showToast('Lỗi khi cập nhật trạng thái tài khoản!', 'error');
     }
   };
@@ -448,7 +448,7 @@ export default function App() {
       } else {
         showToast(data.message, 'error');
       }
-    } catch (err) {
+    } catch {
       showToast('Lỗi khi xóa tài khoản!', 'error');
     }
   };
@@ -636,11 +636,6 @@ export default function App() {
     }
   };
 
-  // STATE GARA XE CỦA TÔI (MY GARAGE FITMENT FILTER)
-  const [selectedGarageBrand, setSelectedGarageBrand] = useState('');
-  const [selectedGarageModel, setSelectedGarageModel] = useState('');
-  const [isGarageFitOnly, setIsGarageFitOnly] = useState(false);
-
   const filteredProducts = allProducts.filter((bike) => {
     // 1. Lọc theo Danh mục (Nếu chọn TẤT CẢ / ALL / TẤT CẢ SẢN PHẨM -> Trả về tất cả sản phẩm)
     const isAllCategory = !productCategory || 
@@ -812,12 +807,6 @@ export default function App() {
           selectedPriceRange={selectedPriceRange} 
           setSelectedPriceRange={setSelectedPriceRange}
           onViewDetail={handleViewProductDetail}
-          selectedGarageBrand={selectedGarageBrand}
-          setSelectedGarageBrand={setSelectedGarageBrand}
-          selectedGarageModel={selectedGarageModel}
-          setSelectedGarageModel={setSelectedGarageModel}
-          isGarageFitOnly={isGarageFitOnly}
-          setIsGarageFitOnly={setIsGarageFitOnly}
           bikeProducts={allProducts}
         />
       )}

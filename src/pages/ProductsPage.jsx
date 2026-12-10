@@ -12,13 +12,7 @@ export default function ProductsPage({
   onDeposit,
   selectedPriceRange,
   setSelectedPriceRange,
-  onViewDetail,
-  selectedGarageBrand,
-  setSelectedGarageBrand,
-  selectedGarageModel,
-  setSelectedGarageModel,
-  isGarageFitOnly,
-  setIsGarageFitOnly
+  onViewDetail
 }) {
 
   const priceRanges = [
