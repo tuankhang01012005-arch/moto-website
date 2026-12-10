@@ -226,9 +226,15 @@ const VALID_APPOINTMENT_STATUSES = new Set(['pending', 'confirmed', 'completed',
 const parseNum = (val) => {
   let num = 0;
   if (typeof val === 'number') {
-    num = val;
+    num = Math.round(val);
   } else {
-    num = parseInt(String(val || 0).replace(/[^\d]/g, ''), 10) || 0;
+    const str = String(val || 0).trim();
+    // Nếu là chuỗi số thập phân từ PostgreSQL NUMERIC (vd: "199000000.00") thì giữ phần nguyên, không gộp ".00" thành *100
+    if (/^\d+\.\d{1,2}$/.test(str)) {
+      num = Math.round(parseFloat(str)) || 0;
+    } else {
+      num = parseInt(str.replace(/[^\d]/g, ''), 10) || 0;
+    }
   }
   // Giới hạn trong khoảng safe INTEGER 32-bit của PostgreSQL
   if (num > 2147483647) {
@@ -237,12 +243,17 @@ const parseNum = (val) => {
   return num;
 };
 
-// HÀM HỖ TRỢ: Chuyển chuỗi giá tiền "85.000.000 đ" hoặc "85,000,000" → số thực 85000000
+// HÀM HỖ TRỢ: Chuyển chuỗi giá tiền "85.000.000 đ", "85,000,000" hoặc "199000000.00" → số thực 85000000
 const parsePrice = (val) => {
   if (val === undefined || val === null || val === '') return null;
   if (typeof val === 'number') return val;
+  const str = String(val).trim();
+  if (/^\d+\.\d{1,2}$/.test(str)) {
+    const dec = parseFloat(str);
+    return isNaN(dec) ? 0 : dec;
+  }
   // Xóa mọi ký tự không phải số và dấu chấm/phẩy thập phân
-  const cleaned = String(val).replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.');
+  const cleaned = str.replace(/[^\d.,]/g, '').replace(/\./g, '').replace(',', '.');
   const num = parseFloat(cleaned);
   return isNaN(num) ? 0 : num;
 };
@@ -354,6 +365,9 @@ const initOrderTables = async () => {
     await pool.query(`ALTER TABLE order_items ALTER COLUMN product_id DROP NOT NULL;`);
     await pool.query(`ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_showroom_id_fkey;`);
     await pool.query(`ALTER TABLE orders ALTER COLUMN showroom_id DROP NOT NULL;`);
+    // Tự động sửa các đơn cũ bị nhân 100 do lỗi parse ".00" của PostgreSQL NUMERIC
+    await pool.query(`UPDATE order_items SET unit_price = ROUND(unit_price / 100.0) WHERE unit_price >= 2000000000;`);
+    await pool.query(`UPDATE orders SET total_amount = ROUND(total_amount / 100.0) WHERE total_amount >= 2000000000;`);
     console.log('✅ Đã cấu hình và sẵn sàng các bảng orders, order_items, showrooms!');
   } catch (err) {
     console.warn('⚠️ Cảnh báo cấu hình bảng order_items/orders:', err.message);
