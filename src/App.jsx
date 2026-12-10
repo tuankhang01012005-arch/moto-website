@@ -672,19 +672,7 @@ export default function App() {
       matchesPrice = price > 100000000;
     }
 
-    // 4. Lọc theo Gara Xe Của Tôi (Fitment Filter)
-    let matchesGarage = true;
-    if (isGarageFitOnly && selectedGarageModel) {
-      if (bike.category === 'XE MÁY') {
-        matchesGarage = (bike.brand === selectedGarageBrand || bike.name.toLowerCase().includes(selectedGarageModel.toLowerCase()));
-      } else {
-        matchesGarage = (bike.compatibleModels || []).some(
-          (m) => (!selectedGarageBrand || m.brand === selectedGarageBrand) && m.model === selectedGarageModel
-        );
-      }
-    }
-
-    return matchesCategory && matchesSearch && matchesPrice && matchesGarage;
+    return matchesCategory && matchesSearch && matchesPrice;
   });
 
   // CHẶN PHÂN QUYỀN ADMIN (Chỉ cho phép khi role chính xác là ADMIN)
