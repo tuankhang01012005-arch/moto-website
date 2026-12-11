@@ -19,6 +19,7 @@ export default function ProductFormModal({
     img: '',
     description: ''
   });
+  const [specRows, setSpecRows] = useState([{ key: '', value: '' }]);
 
   useEffect(() => {
     if (editingProduct) {
@@ -34,6 +35,8 @@ export default function ProductFormModal({
         img: editingProduct.img || '',
         description: editingProduct.description || ''
       });
+      const entries = Object.entries(editingProduct.specs || {});
+      setSpecRows(entries.length > 0 ? entries.map(([key, value]) => ({ key, value: String(value ?? '') })) : [{ key: '', value: '' }]);
     } else {
       setFormData({
         name: '',
@@ -47,6 +50,7 @@ export default function ProductFormModal({
         img: 'https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=600&q=80',
         description: ''
       });
+      setSpecRows([{ key: '', value: '' }]);
     }
   }, [editingProduct, isOpen]);
 
@@ -71,10 +75,20 @@ export default function ProductFormModal({
       formattedPrice = `${num.toLocaleString('vi-VN')} đ`;
     }
 
+    const specsObj = {};
+    specRows.forEach((row) => {
+      const k = String(row.key || '').trim();
+      const v = String(row.value || '').trim();
+      if (k && v) {
+        specsObj[k] = v;
+      }
+    });
+
     const payload = {
       ...formData,
       price: formattedPrice,
       stock: Number(formData.stock) || 0,
+      specs: specsObj,
       id: editingProduct?.id || Math.floor(1000 + Math.random() * 9000),
       compatibleModels: editingProduct?.compatibleModels || []
     };
@@ -270,6 +284,54 @@ export default function ProductFormModal({
                 placeholder="Nhập giới thiệu chi tiết sản phẩm..."
                 className="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2.5 text-white focus:outline-none focus:border-red-500 leading-relaxed"
               ></textarea>
+            </div>
+
+            {/* Thông số kỹ thuật (JSONB specs) */}
+            <div className="sm:col-span-2 space-y-2">
+              <div className="flex items-center justify-between">
+                <label className="block font-bold text-slate-300">Thông số kỹ thuật (Specs)</label>
+                <button
+                  type="button"
+                  onClick={() => setSpecRows((prev) => [...prev, { key: '', value: '' }])}
+                  className="text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition"
+                >
+                  + Thêm thông số
+                </button>
+              </div>
+              <div className="space-y-2 bg-slate-800/60 p-3 rounded-xl border border-slate-700">
+                {specRows.map((row, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={row.key}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSpecRows((prev) => prev.map((r, i) => (i === idx ? { ...r, key: val } : r)));
+                      }}
+                      placeholder="Tên thông số (VD: Động cơ)"
+                      className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-red-500"
+                    />
+                    <input
+                      type="text"
+                      value={row.value}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSpecRows((prev) => prev.map((r, i) => (i === idx ? { ...r, value: val } : r)));
+                      }}
+                      placeholder="Giá trị (VD: 321 cc, DOHC)"
+                      className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-xs focus:outline-none focus:border-red-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setSpecRows((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : [{ key: '', value: '' }]))}
+                      className="px-2.5 py-2 rounded-lg bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white text-xs font-bold transition"
+                      title="Xóa dòng này"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
 
           </div>
